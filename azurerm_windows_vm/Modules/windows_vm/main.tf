@@ -65,7 +65,7 @@ resource "azurerm_windows_virtual_machine" "vm" {
   bypass_platform_safety_checks_on_user_schedule_enabled = true
   patch_assessment_mode                                  = "AutomaticByPlatform"
   provision_vm_agent                                     = true
-  encryption_at_host_enabled                             = true
+  encryption_at_host_enabled                             = false
  
   tags = var.tags
 }
