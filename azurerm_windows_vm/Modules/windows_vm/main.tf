@@ -66,7 +66,6 @@ resource "azurerm_windows_virtual_machine" "vm" {
   patch_assessment_mode                                  = "AutomaticByPlatform"
   provision_vm_agent                                     = true
   encryption_at_host_enabled                             = false
-  security_type                                          = "TrustedLaunch"
   secure_boot_enabled                                    = true
   vtpm_enabled                                           = true
  
