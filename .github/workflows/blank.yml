@@ -134,9 +134,9 @@ jobs:
           cat "$INPUT_FILE"
           # 2. Write the base static configuration variables
           cat > terraform.tfvars << 'EOF'
-          subscription_id       = "${{ vars.AZURE_SUBSCRIPTION_ID }}"
-          image_subscription_id = "${{ vars.IMAGE_SUBSCRIPTION_ID }}"
-          law_subscription_id   = "${{ vars.LAW_SUBSCRIPTION_ID }}"
+          subscription_id       = "${{ secrets.AZURE_SUBSCRIPTION_ID }}"
+          image_subscription_id = "${{ secrets.IMAGE_SUBSCRIPTION_ID }}"
+          law_subscription_id   = "${{ secrets.LAW_SUBSCRIPTION_ID }}"
           kv_name               = "${{ vars.PERSONAL_KV_NAME }}"
           domain_name           = "${{ vars.PERSONAL_DOMAIN_NAME }}"
           domain_join_user      = "${{ vars.PERSONAL_DOMAIN_JOIN_USER }}"
