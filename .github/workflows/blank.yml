@@ -13,8 +13,8 @@ on:
         description: 'Target environment'
         required: true
         type: choice
-        options: [ukng-fof1, ukng1-prod]
-        default: ukng-fof1
+        options: [fof1, ukng1]
+        default: fof1
  
       RITM-Number:
         description: 'RITM Ticket Number  (e.g. RITM12345)'
@@ -46,6 +46,7 @@ jobs:
     name: 'Terraform ${{ inputs.tf_action }} (${{ inputs.environment }})'
     runs-on:
       group: default
+      labels: [self-hosted, Windows, X64]
     environment: ${{ inputs.environment }}
  
     defaults:
