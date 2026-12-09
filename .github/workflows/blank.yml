@@ -44,9 +44,7 @@ env:
 jobs:
   VM:
     name: 'Terraform ${{ inputs.tf_action }} (${{ inputs.environment }})'
-    runs-on:
-      group: default
-      labels: [self-hosted, Windows, X64]
+    runs-on: windows-latest
     environment: ${{ inputs.environment }}
  
     defaults:
