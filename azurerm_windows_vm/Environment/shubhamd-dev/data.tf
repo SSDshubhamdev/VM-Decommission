@@ -7,14 +7,14 @@ data "azurerm_resource_group" "rg" {
 data "azurerm_virtual_network" "vnet" {
   for_each            = var.windows_vms
   name                = each.value.vnet_name
-  resource_group_name = each.value.network_rg_name
+  resource_group_name = coalesce(try(each.value.network_rg_name, null), each.value.rg_name)
 }
  
 data "azurerm_subnet" "subnet" {
   for_each             = var.windows_vms
   name                 = each.value.subnet_name
   virtual_network_name = each.value.vnet_name
-  resource_group_name  = each.value.network_rg_name
+  resource_group_name  = coalesce(try(each.value.network_rg_name, null), each.value.rg_name)
 }
  
 data "azurerm_shared_image_version" "sig" {

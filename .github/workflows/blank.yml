@@ -137,14 +137,12 @@ jobs:
           subscription_id       = "${{ secrets.AZURE_SUBSCRIPTION_ID }}"
           image_subscription_id = "${{ secrets.IMAGE_SUBSCRIPTION_ID }}"
           law_subscription_id   = "${{ secrets.LAW_SUBSCRIPTION_ID }}"
-          kv_name               = "${{ vars.PERSONAL_KV_NAME }}"
-          domain_name           = "${{ vars.PERSONAL_DOMAIN_NAME }}"
+          kv_name               = "ShubhamKeyvault1"
+          domain_name           = "shubhamdev098gmail.onmicrosoft.com"
           domain_join_user      = "${{ vars.PERSONAL_DOMAIN_JOIN_USER }}"
           domain_join_secret_name = "domainvm-testing"
-          law_name              = "${{ vars.LAW_NAME }}"
-          law_rgname            = "${{ vars.LAW_RGNAME }}"
-          shared_image_gallery_name = "${{ vars.SHARED_IMAGE_GALLERY_NAME }}"
-          shared_image_rg_name  = "${{ vars.SHARED_IMAGE_RG_NAME }}"
+          shared_image_gallery_name = "ShubhamAcg1"
+          shared_image_rg_name  = "ShubhamRg1"
  
           tags = {
             ManagedBy   = "Terraform"
