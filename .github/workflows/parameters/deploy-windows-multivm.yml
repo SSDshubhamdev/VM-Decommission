@@ -1,0 +1,209 @@
+# ============================================================================
+# GitHub Actions Pipeline – Azure Windows VM Deployment
+# ============================================================================
+ 
+name: Deploy Azure Windows Multiple VM
+ 
+on:
+  workflow_dispatch:
+    inputs:
+ 
+      # ── Environment ──────────────────────────────────────────────────────
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options: [ukng-fof1, ukng1-prod]
+        default: ukng-fof
+ 
+      RITM-Number:
+        description: 'RITM Ticket Number  (e.g. RITM12345)'
+        required: true
+        type: string
+ 
+      recipient_email:
+        description: 'Email address to send the deployment notification to'
+        required: true
+        default: 'shubhamdev098@gmail.com' # Optional default fallback
+        type: string  
+permissions:
+  contents: write   # required to commit any generated files back to the repo
+  id-token: write   # required for OIDC federated identity (azure/login@v2)
+ 
+# ── Global env ───────────────────────────────────────────────────────────────
+env:
+  TF_VERSION: '1.9.0'
+  TF_IN_AUTOMATION: 'true'
+ 
+# ─────────────────────────────────────────────────────────────────────────────
+# JOB – VM
+# Runs on the self-hosted Windows runner.
+# Authentication uses OIDC federated identity – no client secret required.
+# The environment protection rules on the Prod environment gate approvals.
+# ─────────────────────────────────────────────────────────────────────────────
+jobs:
+  VM:
+    name: 'Terraform ${{ inputs.tf_action }} (${{ inputs.environment }})'
+    runs-on:
+      group: default
+    environment: ${{ inputs.environment }}
+ 
+    defaults:
+      run:
+        working-directory: azure/azurerm_windows_vm/Environment/${{ inputs.environment }}
+ 
+    env:
+      ARM_CLIENT_ID:       ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID:       ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC:        'true'
+ 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+ 
+      - name: Install PowerShell
+        uses: PSModule/Install-PowerShell@159c2929fac34e3c7fc55d75e8997fb27fc7f75a # v1
+      - name: Install Azure PowerShell Module
+        shell: pwsh
+        run: |
+          Install-Module -Name Az -AllowClobber -Scope CurrentUser -Force
+          Import-Module Az.Storage -Force
+      - name: Login to Azure
+        uses: azure/login@a65d910e8af852a8061c627c456678983e180302 # v2.2.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+ 
+      - name: Process Build Sheet
+        shell: pwsh
+        env:
+          TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
+          AZURE_STORAGE_ACCOUNT: "ngtfstatestorage0626"
+          AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
+          SOURCE_CONTAINER: "vm-buildsheet"
+          TARGET_CONTAINER: "vm-buildjsonfile"
+        run: |
+           ./Process-BuildSheet.ps1
+      - name: Verify Generated JSON
+        shell: pwsh
+        run: |
+          Write-Host "Checking JSON File..."
+          $file = "${{ github.event.inputs.RITM-Number }}.json"
+ 
+          if(Test-Path $file)
+          {
+            Write-Host "Found JSON File: $file"
+            Get-Content $file
+          }
+          else
+          {
+            throw "JSON file not found: $file"
+          }
+ 
+        # 3. Run the PowerShell script to create and upload the file
+      - name: Generate and Download JSON File
+        shell: pwsh
+        env:
+          TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
+          AZURE_STORAGE_ACCOUNT: "ngtfstatestorage0626"
+          AZURE_CONTAINER_NAME: "vm-buildjsonfile"
+          AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
+        run: |
+           ./Generate-And-Download.ps1
+ 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+ 
+      - name: Verify Terraform installation
+        run: |
+          terraform version
+ 
+      # ── Generate terraform.tfvars from pipeline inputs ──────────────────
+      # Admin credentials are read from env vars – never logged.
+      - name: Generate terraform.tfvars
+        shell: bash
+        env:
+          TF_VAR_ADMIN_username: ${{ secrets.VM_ADMIN_USERNAME }}
+        run: |
+          # 1. Define input file path cleanly
+          INPUT_FILE="${{ github.event.inputs.RITM-Number }}.json"
+          echo "=== Processing Input Payload ==="
+          cat "$INPUT_FILE"
+          # 2. Write the base static configuration variables
+          cat > terraform.tfvars << 'EOF'
+          subscription_id       = "${{ vars.AZURE_SUBSCRIPTION_ID }}"
+          image_subscription_id = "${{ vars.IMAGE_SUBSCRIPTION_ID }}"
+          law_subscription_id   = "${{ vars.LAW_SUBSCRIPTION_ID }}"
+          kv_name               = "${{ vars.PERSONAL_KV_NAME }}"
+          domain_name           = "${{ vars.PERSONAL_DOMAIN_NAME }}"
+          domain_join_user      = "${{ vars.PERSONAL_DOMAIN_JOIN_USER }}"
+          domain_join_secret_name = "domainvm-testing"
+          law_name              = "${{ vars.LAW_NAME }}"
+          law_rgname            = "${{ vars.LAW_RGNAME }}"
+          shared_image_gallery_name = "${{ vars.SHARED_IMAGE_GALLERY_NAME }}"
+          shared_image_rg_name  = "${{ vars.SHARED_IMAGE_RG_NAME }}"
+ 
+          tags = {
+            ManagedBy   = "Terraform"
+          }
+          EOF
+ 
+          # 3. FIX: Read directly from the file instead of echoing its name string.
+          # This appends all top-level elements as flat HCL variables if needed.
+          # jq -r 'to_entries | .[] | "\(.key) = \((.value | @json))"' "$INPUT_FILE" >> terraform.tfvars
+ 
+          # 4. FIX: Safely parse the JSON structure and format it as a valid HCL block object/list for windows_vms
+          # Using compact format (-c) ensures clean, one-line injection into the variable string mapping.
+          echo "" >> terraform.tfvars
+          echo "windows_vms = $(jq -c '.' "$INPUT_FILE")" >> terraform.tfvars
+          echo "=== Generated terraform.tfvars ==="
+          cat terraform.tfvars
+          echo "terraform.tfvars generated successfully"
+          {
+          echo -e "\n========================================================="
+          echo " STEP 2: Terraform Init                                  "
+          echo "========================================================="
+          terraform init -no-color
+          echo -e "\n========================================================="
+          echo " STEP 3: Terraform Validate                              "
+          echo "========================================================="
+          terraform validate -no-color
+          echo -e "\n========================================================="
+          echo " STEP 4: Terraform Plan                                  "
+          echo "========================================================="
+          terraform plan -no-color
+ 
+          echo -e "\n====================================================="
+          echo " STEP 5: Terraform apply                              "
+          echo "======================================================"
+          terraform apply -auto-approve
+          } 2>&1 | tee ${{ github.event.inputs.RITM-Number }}.log
+ 
+      #- name: Terraform Apply
+        #if: github.ref == 'refs/heads/main'
+      #  run: terraform apply -auto-approve
+      - name: Upload Logs to Blob Storage
+        shell: pwsh
+        env:
+          STORAGE_ACCOUNT: "ngtfstatestorage0626"
+          STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }} 
+          CONTAINER_NAME: "vm-buildlogs"
+          TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
+        run: |
+          # 1. Clean the ticket number to make a valid filename
+          $fileName = "$env:TICKET_NUMBER.log"
+          Write-Host "Creating file: $fileName"
+ 
+          # 1. Create a storage context using the Access Key
+          $context = New-AzStorageContext -StorageAccountName $env:STORAGE_ACCOUNT -StorageAccountKey $env:STORAGE_KEY
+          Write-Host "Uploading the file: vm-buildlogs"
+          Set-AzStorageBlobContent `
+             -File "$env:TICKET_NUMBER.log" `
+             -Container vm-buildlogs `
+             -Blob ./$fileName `
+             -Context $context `
+             -Force
