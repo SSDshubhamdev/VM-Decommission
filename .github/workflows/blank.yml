@@ -80,10 +80,10 @@ jobs:
         shell: pwsh
         env:
           TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
-          AZURE_STORAGE_ACCOUNT: "ngtfstatestorage0626"
+          AZURE_STORAGE_ACCOUNT: "sherestorage1"
           AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
-          SOURCE_CONTAINER: "vm-buildsheet"
-          TARGET_CONTAINER: "vm-buildjsonfile"
+          SOURCE_CONTAINER: "buildsheet"
+          TARGET_CONTAINER: "jsonsheet"
         run: |
            ./Process-BuildSheet.ps1
       - name: Verify Generated JSON
@@ -107,8 +107,8 @@ jobs:
         shell: pwsh
         env:
           TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
-          AZURE_STORAGE_ACCOUNT: "ngtfstatestorage0626"
-          AZURE_CONTAINER_NAME: "vm-buildjsonfile"
+          AZURE_STORAGE_ACCOUNT: "sherestorage1"
+          AZURE_CONTAINER_NAME: "jsonsheet"
           AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
         run: |
            ./Generate-And-Download.ps1
@@ -189,9 +189,9 @@ jobs:
       - name: Upload Logs to Blob Storage
         shell: pwsh
         env:
-          STORAGE_ACCOUNT: "ngtfstatestorage0626"
+          STORAGE_ACCOUNT: "sherestorage1"
           STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }} 
-          CONTAINER_NAME: "vm-buildlogs"
+          CONTAINER_NAME: "finalbuildlog"
           TICKET_NUMBER: ${{ github.event.inputs.RITM-Number }}
         run: |
           # 1. Clean the ticket number to make a valid filename
