@@ -94,6 +94,12 @@ foreach ($Row in $ExcelData)
         continue
     }
  
+    $DomainJoinOu = $null
+    if (-not [string]::IsNullOrWhiteSpace([string]$Row.domain_join_ou))
+    {
+        $DomainJoinOu = ([string]$Row.domain_join_ou).Trim()
+    }
+
     $OutputObject[$VmName] = [ordered]@{
         rg_name         = $Row.rg_name
         network_rg_name = $Row.network_rg_name
@@ -121,7 +127,7 @@ foreach ($Row in $ExcelData)
  
         enable_domain = $Row.enable_domain
         env_name      = $Row.env_name
-        domain_join_ou = $Row.domain_join_ou
+        domain_join_ou = $DomainJoinOu
         use_availability_set = $Row.use_availability_set
         create_new_as = $Row.create_new_as
         availability_set_name = $Row.availability_set_name
