@@ -144,7 +144,7 @@ jobs:
           domain_join_secret_name = "domainvm-testing"
           law_name              = "${{ vars.LAW_NAME }}"
           law_rgname            = "${{ vars.LAW_RGNAME }}"
-          shared_image_gallery_name = "${{ vars.SHARED_IMAGE_GALLERY_NAME }}"
+          shared_image_gallery_name = "ShubhamAcg1"
           shared_image_rg_name  = "${{ vars.SHARED_IMAGE_RG_NAME }}"
  
           tags = {

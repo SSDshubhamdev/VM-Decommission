@@ -16,7 +16,7 @@ variable "law_subscription_id" {
 variable "shared_image_gallery_name" {
   description = "Name of the shared image gallery"
   type        = string
-  default     = "SHAREDIMAGEGALLERY"
+  default     = "ShubhamAcg1"
 }
  
 variable "shared_image_rg_name" {

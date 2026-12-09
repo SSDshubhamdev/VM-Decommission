@@ -21,7 +21,7 @@ data "azurerm_shared_image_version" "sig" {
   for_each            = var.windows_vms
   provider            = azurerm.image
   name                = "0.0.1"
-  image_name          = each.value.image_name
+  image_name          = "ShubhamVmimage"
   gallery_name        = var.shared_image_gallery_name
   resource_group_name = var.shared_image_rg_name
 }
