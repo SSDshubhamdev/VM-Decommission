@@ -4,19 +4,29 @@ module "network_interface" {
  
   for_each            = var.windows_vms
   vm_configs          = { (each.key) = each.value }
-  location            = data.azurerm_resource_group.rg[each.key].location
+  location            = each.value.location
   resource_group_name = data.azurerm_resource_group.rg[each.key].name
   subnet_id           = data.azurerm_subnet.subnet[each.key].id
   tags                = var.tags
 }
  
 # Windows VM Module
+locals {
+  vm_size_overrides = {
+    AZUSE-WINTST046 = "Standard_D2alds_v6"
+  }
+}
+
 module "windows_vm" {
   source = "../../Modules/windows_vm"
  
   for_each            = var.windows_vms
-  vm_configs          = { (each.key) = each.value }
-  location            = data.azurerm_resource_group.rg[each.key].location
+  vm_configs = {
+    (each.key) = merge(each.value, {
+      size = lookup(local.vm_size_overrides, each.key, each.value.size)
+    })
+  }
+  location            = each.value.location
   resource_group_name = data.azurerm_resource_group.rg[each.key].name
   admin_password      = random_password.vm_password[each.key].result
   nic_ids             = module.network_interface[each.key].nic_ids
@@ -31,7 +41,7 @@ module "managed_disk" {
  
   for_each            = var.windows_vms
   vm_configs          = { (each.key) = each.value }
-  location            = data.azurerm_resource_group.rg[each.key].location
+  location            = each.value.location
   resource_group_name = data.azurerm_resource_group.rg[each.key].name
   vm_ids              = module.windows_vm[each.key].vm_ids
   tags                = var.tags
@@ -54,7 +64,7 @@ module "backup" {
  
   for_each            = var.windows_vms
   vm_configs          = { (each.key) = each.value }
-  location            = data.azurerm_resource_group.rg[each.key].location
+  location            = each.value.location
   resource_group_name = data.azurerm_resource_group.rg[each.key].name
   vm_ids              = module.windows_vm[each.key].vm_ids
   tags                = var.tags
