@@ -22,7 +22,7 @@ variable "shared_image_gallery_name" {
 variable "shared_image_rg_name" {
   description = "Resource group name for shared image gallery"
   type        = string
-  default     = "ImgGUSEast2-rg"
+  default     = "ShubhamRg1"
 }
  
 variable "kv_name" {
@@ -64,12 +64,12 @@ variable "tags" {
 variable "dce_rgname" {
   description = "Resource group name for data collection endpoint"
   type        = string
-  default     = "CISAUTOMATIONUK-RG"
+  default     = "ShubhamRg1"
 }
  
 variable "dcr_rgname" {
   description = "Resource group name for data collection rules"
   type        = string
-  default     = "CISAUTOMATIONUK-RG"
+  default     = "ShubhamRg1"
 }
  

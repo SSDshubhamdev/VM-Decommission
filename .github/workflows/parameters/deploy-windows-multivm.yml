@@ -50,7 +50,7 @@ jobs:
  
     defaults:
       run:
-        working-directory: azure/azurerm_windows_vm/Environment/${{ inputs.environment }}
+        working-directory: azurerm_windows_vm/Environment/shubhamd-dev
  
     env:
       ARM_CLIENT_ID:       ${{ secrets.AZURE_CLIENT_ID }}
